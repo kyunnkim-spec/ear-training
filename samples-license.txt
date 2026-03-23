@@ -1,0 +1,15 @@
+인터벌 트레이너 v6 샘플 출처
+
+1) Piano
+- Package: @audio-samples/piano-velocity8 (via jsDelivr CDN)
+- Package description: Salamander Grand Piano V3 OGG samples
+- Upstream sample source: Salamander Grand Piano V3
+- Author: Alexander Holm
+- License noted in upstream/package readme: CC BY 3.0
+
+2) Guitar
+- Package: tonejs-instrument-guitar-acoustic-ogg (via jsDelivr CDN)
+- Package license page: MIT
+- tonejs-instruments sample-source-info lists acoustic guitar source as University of Iowa
+
+앱 안에서 샘플 URL을 바꾸려면 app.js 상단의 SAMPLE_CDN / SAMPLE_MAP 부분을 수정하세요.

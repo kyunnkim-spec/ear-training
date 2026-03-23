@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>인터벌 트레이너 통합본</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --sub: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --ok: #dcfce7;
+      --ok-line: #86efac;
+      --warn: #fee2e2;
+      --warn-line: #fca5a5;
+      --shadow: 0 10px 26px rgba(0,0,0,0.06);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Arial, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    body { min-height: 100vh; padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
+    body[data-mode="quiz"] .handsfreeOnly { display: none !important; }
+    body[data-mode="handsfree"] .quizOnly { display: none !important; }
+
+    .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); }
+    .hero { margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-size: 29px; line-height: 1.2; }
+    .sub { margin: 0; color: var(--sub); line-height: 1.5; font-size: 15px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-top: 14px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 12px; font-size: 19px; }
+    .grid { display: grid; gap: 12px; }
+    .grid.two { grid-template-columns: 1fr; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-size: 14px; font-weight: 700; }
+    select, input[type="range"], button { font: inherit; }
+    select { width: 100%; min-height: 54px; border-radius: 14px; border: 1px solid #d1d5db; padding: 12px 14px; background: white; color: var(--text); font-size: 16px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .rangeRow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+    .rangeValue { min-width: 58px; text-align: right; font-weight: 700; color: var(--accent-2); }
+    .pillRow, .modeRow, .quickBtns, .installRow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; }
+    .pill input { transform: scale(1.1); accent-color: var(--accent); }
+    .modeRow { background: #eff6ff; padding: 6px; border: 1px solid #bfdbfe; border-radius: 18px; }
+    .modeBtn { flex: 1 1 180px; min-height: 52px; border: none; border-radius: 14px; padding: 12px 14px; background: transparent; color: #1e3a8a; font-weight: 800; cursor: pointer; }
+    .modeBtn.active { background: white; color: var(--accent-2); box-shadow: 0 3px 10px rgba(37,99,235,0.12); }
+    .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .check { display: flex; align-items: center; gap: 10px; background: #fafafa; border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; min-height: 52px; }
+    .check input[type="checkbox"] { transform: scale(1.15); accent-color: var(--accent); flex: 0 0 auto; }
+    button.primary, button.secondary, button.light, button.ghost { min-height: 54px; border-radius: 16px; padding: 12px 16px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+    button.primary { background: var(--accent); color: white; border: none; }
+    button.secondary { background: #111827; color: white; border: none; }
+    button.light { background: #eef2ff; color: #1e3a8a; border: 1px solid #c7d2fe; }
+    button.ghost { background: white; color: var(--text); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status { background: var(--accent-soft); border: 1px solid #bfdbfe; border-radius: 18px; padding: 16px; transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .status.info { background: var(--accent-soft); border-color: #bfdbfe; }
+    .status.correct { background: #ecfdf5; border-color: #86efac; box-shadow: 0 10px 26px rgba(34,197,94,0.10); }
+    .status.wrong { background: #fff1f2; border-color: #fda4af; box-shadow: 0 10px 26px rgba(244,63,94,0.10); }
+    .statusTitle { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+    .statusText { line-height: 1.6; font-size: 15px; }
+    .debug { margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #374151; word-break: break-word; }
+    .summary { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fafafa; color: #374151; line-height: 1.6; font-size: 14px; }
+    .hint { margin-top: 8px; color: var(--sub); font-size: 13px; line-height: 1.45; }
+    .tiny { font-size: 12px; color: var(--sub); line-height: 1.45; }
+    
+.routineGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.routineBtn { min-height: 72px; border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; padding: 12px 14px; text-align: left; cursor: pointer; }
+.routineBtn strong { display: block; margin-bottom: 6px; font-size: 15px; }
+.routineBtn span { display: block; color: var(--sub); font-size: 13px; line-height: 1.45; }
+.routineBtn.active { border-color: #60a5fa; background: #eff6ff; box-shadow: 0 3px 10px rgba(37,99,235,0.12); }
+    .stickyBar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(245,247,251,0.94); backdrop-filter: blur(10px); border-top: 1px solid rgba(229,231,235,0.9); }
+    .stickyBtns { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 10px; }
+    .scoreRow { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+    .scoreBox { border: 1px solid var(--line); border-radius: 14px; background: #fafafa; padding: 12px; }
+    .scoreLabel { font-size: 12px; color: var(--sub); margin-bottom: 6px; }
+    .scoreValue { font-size: 22px; font-weight: 800; }
+    .rollShell { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: white; }
+    .rollHeader, .rollRow { display: grid; grid-template-columns: 86px 92px minmax(120px, 1fr); align-items: center; }
+    .rollHeader { background: #eff6ff; color: #1e3a8a; font-size: 13px; font-weight: 800; border-bottom: 1px solid #dbeafe; }
+    .rollHeader > div, .rollRow > div, .rollRow > button { min-height: 34px; padding: 7px 10px; }
+    .rollBody { max-height: 62vh; overflow: auto; }
+    .rollRow { border-bottom: 1px solid #f1f5f9; }
+    .rollRow.white { background: #ffffff; }
+    .rollRow.black { background: #f8fafc; }
+    .noteLabel { font-weight: 700; font-size: 13px; }
+    .startCell, .guessCell { border-left: 1px solid #eef2f7; display: flex; align-items: center; justify-content: center; }
+    .startCell .block { width: 100%; height: 22px; border-radius: 8px; background: transparent; border: 1px dashed transparent; }
+    .startCell .block.active { background: #bfdbfe; border-color: #60a5fa; }
+    .guessCell button { width: 100%; min-height: 26px; border-radius: 8px; border: 1px solid #d1d5db; background: white; color: #111827; font-weight: 700; }
+    .guessCell button:hover { background: #f8fafc; }
+    .guessCell button.selected { background: #e0e7ff; border-color: #818cf8; color: #312e81; }
+    .guessCell button.correct { background: var(--ok); border-color: var(--ok-line); color: #166534; }
+    .guessCell button.wrong { background: var(--warn); border-color: var(--warn-line); color: #991b1b; }
+    .guessCell button.revealed { box-shadow: inset 0 0 0 2px #22c55e; }
+    .quizGuide { margin-bottom: 10px; }
+    .legendRow { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .legendItem { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 700; color: #334155; }
+    .legendSwatch { width: 16px; height: 16px; border-radius: 999px; border: 1px solid rgba(15,23,42,0.10); box-shadow: inset 0 1px 2px rgba(255,255,255,0.35); }
+    .legendSwatch.start { background: linear-gradient(180deg, #eff6ff 0%, #93c5fd 100%); }
+    .legendSwatch.correct { background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%); }
+    .legendSwatch.wrong { background: linear-gradient(180deg, #ffe4e6 0%, #fda4af 100%); }
+    .feedbackCard { border-radius: 16px; border: 1px solid var(--line); background: #f8fafc; padding: 14px; margin-bottom: 12px; transition: all 0.2s ease; }
+    .feedbackCard.hidden { display: none !important; }
+    .feedbackCard.correct { background: #ecfdf5; border-color: #86efac; box-shadow: 0 8px 18px rgba(34,197,94,0.10); }
+    .feedbackCard.wrong { background: #fff1f2; border-color: #fda4af; box-shadow: 0 8px 18px rgba(244,63,94,0.10); }
+    .feedbackTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .feedbackBadge { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 900; letter-spacing: -0.01em; }
+    .feedbackCard.correct .feedbackBadge { background: #16a34a; color: white; }
+    .feedbackCard.wrong .feedbackBadge { background: #e11d48; color: white; }
+    .feedbackTitle { font-size: 18px; font-weight: 900; }
+    .feedbackText { font-size: 14px; line-height: 1.6; color: #334155; }
+    .feedbackHint { margin-top: 8px; font-size: 13px; color: #475569; }
+    .installHint { color: var(--sub); font-size: 14px; line-height: 1.45; }
+    .loadingLine { font-size: 13px; color: var(--accent-2); font-weight: 700; }
+    .statsList { display: grid; gap: 10px; }
+    .statRow { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 12px; }
+    .statTitle { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .statMeta { font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+    .statTrack { width: 100%; height: 8px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+    .statFill { height: 100%; border-radius: 999px; background: var(--accent); }
+    .statPercent { font-size: 20px; font-weight: 800; color: var(--accent-2); text-align: right; }
+    .hidden { display: none !important; }
+
+    .keyboardInfoRow { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .infoBadge { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 800; color: #334155; }
+    .infoBadge.accent { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .infoBadge.active { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
+    .pianoShell { padding: 12px; background: linear-gradient(180deg, #f8fbff 0%, #eef2ff 100%); }
+    .pianoBody { overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
+    .pianoKeyboard { --white-key-width: 58px; --black-key-width: 36px; --white-count: 15; --piano-height: 228px; position: relative; width: calc(var(--white-count) * var(--white-key-width)); min-width: calc(var(--white-count) * var(--white-key-width)); height: var(--piano-height); }
+    .pianoWhiteLayer { position: absolute; inset: 0; display: flex; align-items: flex-start; }
+    .pianoBlackLayer { position: absolute; inset: 0; pointer-events: none; }
+    .pianoKey { border: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .pianoKey:focus-visible { outline: 3px solid rgba(37,99,235,0.35); outline-offset: 2px; }
+    .pianoKey.whiteKey { position: relative; width: var(--white-key-width); height: var(--piano-height); border: 1px solid #cbd5e1; border-radius: 0 0 16px 16px; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 64%, #e2e8f0 100%); box-shadow: inset 0 -10px 16px rgba(148,163,184,0.16); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; color: #0f172a; }
+    .pianoKey.whiteKey + .pianoKey.whiteKey { margin-left: -1px; }
+    .pianoKey.blackKey { pointer-events: auto; position: absolute; top: 0; left: calc(var(--white-index) * var(--white-key-width) - (var(--black-key-width) / 2)); width: var(--black-key-width); height: 138px; border-radius: 0 0 12px 12px; background: linear-gradient(180deg, #1f2937 0%, #111827 58%, #020617 100%); box-shadow: 0 8px 14px rgba(15,23,42,0.28); display: flex; align-items: flex-end; justify-content: center; padding: 10px 4px; color: #f8fafc; z-index: 2; }
+    .pianoKeyLabel { font-size: 12px; font-weight: 800; line-height: 1; }
+    .pianoKey.blackKey .pianoKeyLabel { font-size: 11px; }
+    .pianoKey.start.whiteKey { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 70%, #93c5fd 100%); color: #1e3a8a; }
+    .pianoKey.start.blackKey { background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 60%, #1e3a8a 100%); }
+    .pianoKey.practice.whiteKey, .pianoKey.selected.whiteKey { background: linear-gradient(180deg, #f5f3ff 0%, #e9d5ff 70%, #c4b5fd 100%); color: #4c1d95; }
+    .pianoKey.practice.blackKey, .pianoKey.selected.blackKey { background: linear-gradient(180deg, #7c3aed 0%, #6d28d9 60%, #5b21b6 100%); }
+    .pianoKey.correct.whiteKey { background: linear-gradient(180deg, #f0fdf4 0%, #bbf7d0 70%, #86efac 100%); color: #166534; }
+    .pianoKey.correct.blackKey { background: linear-gradient(180deg, #16a34a 0%, #15803d 60%, #166534 100%); }
+    .pianoKey.wrong.whiteKey { background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 70%, #fda4af 100%); color: #9f1239; }
+    .pianoKey.wrong.blackKey { background: linear-gradient(180deg, #e11d48 0%, #be123c 60%, #9f1239 100%); }
+    .pianoKey.revealed::after { content: ''; position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px; border: 2px solid rgba(255,255,255,0.92); border-radius: 10px; }
+    .pianoKey.correct.revealed { animation: answerPulse 1s ease-in-out infinite alternate; }
+    @keyframes answerPulse { from { box-shadow: inset 0 0 0 0 rgba(34,197,94,0.05), 0 0 0 0 rgba(34,197,94,0.16); } to { box-shadow: inset 0 0 0 0 rgba(34,197,94,0.05), 0 0 0 6px rgba(34,197,94,0.08); } }
+    .pianoBody.answerable .pianoKey { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .pianoBody.answerable .pianoKey:hover { transform: translateY(1px); }
+
+
+    @media (min-width: 740px) {
+      .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .checks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      h1 { font-size: 25px; }
+      .checks { grid-template-columns: 1fr; }
+      .scoreRow { grid-template-columns: 1fr; }
+      .stickyBtns { grid-template-columns: 1fr; }
+      .rollHeader, .rollRow { grid-template-columns: 68px 72px minmax(120px, 1fr); }
+      .rollHeader > div, .rollRow > div, .rollRow > button { padding: 7px 6px; }
+      .statRow { grid-template-columns: 1fr; }
+      .statPercent { text-align: left; }
+      .pianoKeyboard { --white-key-width: 50px; --black-key-width: 32px; --piano-height: 206px; }
+      .pianoKey.blackKey { height: 126px; }
+      .infoBadge { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body data-mode="handsfree">
+  <div class="wrap">
+    <section class="hero">
+      <h1>인터벌 트레이너</h1>
+      <p class="sub">핸즈프리 모드에서는 정답을 자동 음성으로 읽어주고, 퀴즈 모드에서는 시작음을 본 뒤 두 번째 음을 직접 눌러 맞힐 수 있어요.</p>
+    </section>
+
+    <section class="card">
+      <div class="installRow">
+        <button id="installBtn" class="light" hidden>홈 화면에 설치</button>
+        <div class="installHint" id="installHint">처음에는 브라우저에서 바로 써도 되고, 나중에 홈 화면에 추가하면 앱처럼 열 수 있어요.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>연습 방식 선택</h2>
+      <div class="modeRow">
+        <button type="button" class="modeBtn active" data-mode="handsfree" id="modeHandsfree">핸즈프리 모드</button>
+        <button type="button" class="modeBtn" data-mode="quiz" id="modeQuiz">퀴즈 모드</button>
+      </div>
+      <div class="hint">핸즈프리: 두 음을 들려준 뒤 정답을 자동으로 말해줘요. / 퀴즈: 시작음이 표시된 피아노 건반에서 정답 음을 직접 누르세요.</div>
+    </section>
+
+
+<section class="card" id="routineCard">
+  <h2>초보자 루틴</h2>
+  <div class="routineGrid">
+    <button type="button" class="routineBtn" id="routineBeginnerBtn">
+      <strong>초급 10분 루틴</strong>
+      <span>3도/5도 듣기 → 퀴즈 → 가까운 음 구분</span>
+    </button>
+    <button type="button" class="routineBtn" id="routineSecondsBtn">
+      <strong>2도/3도 구분</strong>
+      <span>가까운 인터벌만 따로 묶어 귀를 세우는 루틴</span>
+    </button>
+    <button type="button" class="routineBtn" id="routineFourthBtn">
+      <strong>4도/5도 구분</strong>
+      <span>완전4도, 증4도/감5도, 완전5도 집중</span>
+    </button>
+    <button type="button" class="routineBtn" id="routineRandomBtn">
+      <strong>랜덤 시작음 입문</strong>
+      <span>고정 도에서 벗어나 랜덤 시작음 적응</span>
+    </button>
+    <button type="button" class="routineBtn" id="routineWeakBtn">
+      <strong>약점 복습</strong>
+      <span>마지막 퀴즈의 부족한 인터벌만 다시 모아 연습</span>
+    </button>
+  </div>
+  <div class="summary" id="routineSummary" style="margin-top: 12px;">루틴을 고르면 추천 설정이 자동으로 적용되고, 단계별로 연습을 이어서 진행할 수 있어요.</div>
+  <div class="summary" id="routineStepInfo" style="margin-top: 12px;">초급 10분 루틴은 듣기 익히기 → 피아노롤 퀴즈 → 헷갈리는 구간 재정리 순서로 구성되어 있어요.</div>
+  <div class="quickBtns" style="margin-top: 12px;">
+    <button type="button" class="light" id="routineNextBtn" disabled>다음 루틴 단계</button>
+    <button type="button" class="ghost" id="routineStopBtn" disabled>루틴 종료</button>
+  </div>
+  <div class="hint">약점 복습 루틴은 마지막 퀴즈 결과를 기준으로 자동 구성됩니다. 아직 퀴즈 기록이 없으면 기본 초급 세트로 시작해요.</div>
+</section>
+
+    <section class="card">
+      <h2>기본 설정</h2>
+      <div class="grid two">
+        <div class="field">
+          <label class="label" for="direction">문제 방향</label>
+          <select id="direction">
+            <option value="ascending">상승 인터벌</option>
+            <option value="descending">하강 인터벌</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="startMode">시작음 설정</label>
+          <select id="startMode">
+            <option value="fixed">가운데 도(C4) 고정</option>
+            <option value="random">랜덤 시작음</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="instrument">악기 소리</label>
+          <select id="instrument">
+            <option value="piano">피아노</option>
+            <option value="guitar">기타</option>
+            <option value="synth">신스</option>
+          </select>
+          <div class="hint">피아노/기타는 CDN에서 실제 악기 샘플을 받아오고, 신스는 즉시 재생됩니다.</div>
+          <div class="loadingLine" id="sampleLoadState"></div>
+        </div>
+
+
+        <div class="field">
+          <label class="label" for="noteLength">음 길이</label>
+          <select id="noteLength">
+            <option value="short">짧게</option>
+            <option value="normal" selected>보통</option>
+            <option value="long">길게</option>
+          </select>
+          <div class="hint">문제음과 미리듣기 음의 길이를 바꿉니다. 기타/피아노가 너무 툭 끊기면 길게로 두세요.</div>
+        </div>
+        <div class="field">
+          <label class="label" for="problemVolume">문제 음량</label>
+          <div class="rangeRow">
+            <input id="problemVolume" type="range" min="0" max="260" step="5" value="155" />
+            <div class="rangeValue" id="problemVolumeValue">155%</div>
+          </div>
+          <div class="hint">문제에서 나오는 악기 음과 건반 연습 소리만 조절합니다. 정답을 말해주는 목소리와 정오답 효과음은 그대로 둡니다. 이번 버전은 랜덤 시작음의 낮은 기준음이 너무 작게 들리지 않도록 자동 보정도 함께 들어갑니다.</div>
+        </div>
+
+        <div class="field quizOnly">
+          <label class="label" for="quizCount">퀴즈 문제 수</label>
+          <select id="quizCount">
+            <option value="5">5문제</option>
+            <option value="10" selected>10문제</option>
+            <option value="15">15문제</option>
+            <option value="20">20문제</option>
+            <option value="30">30문제</option>
+          </select>
+          <div class="hint">퀴즈를 시작할 때 이 개수만큼 문제를 내고, 끝나면 결과와 부족한 부분 통계를 보여줘요.</div>
+        </div>
+
+        <div class="field handsfreeOnly">
+          <label class="label" for="answerDelay">정답 말하기 대기 시간</label>
+          <div class="rangeRow">
+            <input id="answerDelay" type="range" min="0.5" max="8" step="0.5" value="2.0" />
+            <div class="rangeValue" id="answerDelayValue">2.0초</div>
+          </div>
+        </div>
+
+        <div class="field handsfreeOnly">
+          <label class="label" for="voiceRate">음성 속도</label>
+          <div class="rangeRow">
+            <input id="voiceRate" type="range" min="0.6" max="1.4" step="0.1" value="1.0" />
+            <div class="rangeValue" id="voiceRateValue">1.0배</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pillRow" style="margin-top: 12px;">
+        <label class="pill handsfreeOnly"><input id="autoLoop" type="checkbox" /> 핸즈프리 연속 재생</label>
+        <label class="pill"><input id="keepAwake" type="checkbox" checked /> 화면 꺼짐 방지(지원 브라우저만)</label>
+      </div>
+
+      <div class="hint handsfreeOnly">핸즈프리 연속 재생을 켜면 정답 발표 뒤 자동으로 다음 문제가 나옵니다.</div>
+      <div class="hint quizOnly">퀴즈 모드에서는 정답/오답을 색으로 분명하게 보여주고, 정답 확인 뒤 <strong>다음 문제</strong>를 직접 눌러 넘어갑니다.</div>
+    </section>
+
+    <section class="card">
+      <h2>실제 샘플 출처</h2>
+      <div class="summary">
+        피아노는 <strong>Salamander Grand Piano V3</strong> 샘플(<strong>Alexander Holm</strong>, CC BY 3.0)을
+        <strong>@audio-samples/piano-velocity8</strong> 패키지 경유로 불러옵니다.<br />
+        기타는 <strong>tonejs-instrument-guitar-acoustic-ogg</strong> 패키지의 어쿠스틱 기타 샘플을 사용합니다.
+      </div>
+      <div class="hint">처음 한 번은 인터넷이 필요하고, 그 뒤에는 브라우저 캐시에 남아 다음 재생이 더 빨라집니다. 나중에 네가 직접 교체하고 싶다면 <code>app.js</code> 맨 위의 <strong>SAMPLE_CDN</strong> / <strong>SAMPLE_MAP</strong> 부분 URL만 바꾸면 됩니다.</div>
+    </section>
+
+    <section class="card">
+      <h2>퀴즈에 넣을 인터벌</h2>
+      <div class="checks" id="intervalList"></div>
+      <div class="quickBtns" style="margin-top: 12px;">
+        <button type="button" class="ghost" id="selectAllBtn">전체 선택</button>
+        <button type="button" class="ghost" id="clearAllBtn">전체 해제</button>
+        <button type="button" class="ghost" id="easySetBtn">초급 세트</button>
+        <button type="button" class="ghost" id="fifthSetBtn">4도/5도 세트</button>
+      </div>
+    </section>
+
+    
+    <section class="card" id="quizCard">
+      <h2>피아노 건반 / 퀴즈 입력</h2>
+      <div class="scoreRow quizOnly">
+        <div class="scoreBox">
+          <div class="scoreLabel">맞힌 수</div>
+          <div class="scoreValue" id="scoreCorrect">0</div>
+        </div>
+        <div class="scoreBox">
+          <div class="scoreLabel">진행</div>
+          <div class="scoreValue" id="scoreTotal">0 / 10</div>
+        </div>
+        <div class="scoreBox">
+          <div class="scoreLabel">연속 정답</div>
+          <div class="scoreValue" id="scoreStreak">0</div>
+        </div>
+      </div>
+      <div class="keyboardInfoRow">
+        <div class="infoBadge accent" id="keyboardModeBadge">자유 연습</div>
+        <div class="infoBadge" id="startNoteBadge">기준음 없음</div>
+        <div class="infoBadge" id="selectedNoteBadge">선택한 음 없음</div>
+      </div>
+      <div class="summary quizGuide" id="quizPrompt">퀴즈를 시작하기 전에도 아래 건반을 눌러 자유롭게 연습할 수 있어요.</div>
+      <div class="summary" id="keyboardStatus" style="margin-bottom: 12px;">지금은 자유 연습 상태예요. 건반을 누르면 선택한 악기 소리로 음이 납니다.</div>
+      <div class="legendRow">
+        <div class="legendItem"><span class="legendSwatch start"></span>기준음</div>
+        <div class="legendItem"><span class="legendSwatch correct"></span>정답 음</div>
+        <div class="legendItem"><span class="legendSwatch wrong"></span>내가 고른 오답</div>
+      </div>
+      <div class="feedbackCard hidden" id="answerFeedbackCard">
+        <div class="feedbackTop">
+          <div class="feedbackBadge" id="answerFeedbackBadge">정답</div>
+          <div class="feedbackTitle" id="answerFeedbackTitle">정답을 확인해 보세요</div>
+        </div>
+        <div class="feedbackText" id="answerFeedbackText">정답을 맞히면 초록색, 틀리면 내가 누른 음은 빨간색으로 표시됩니다.</div>
+        <div class="feedbackHint">정답을 확인한 뒤에는 초록색 건반을 다시 눌러 복습하고, 준비되면 <strong>다음 문제</strong>를 눌러 넘어가세요.</div>
+      </div>
+      <div class="rollShell pianoShell">
+        <div class="rollBody pianoBody" id="rollGrid"></div>
+      </div>
+      <div class="quickBtns" style="margin-top: 12px;">
+        <button type="button" class="ghost" id="keyboardReplayStartBtn">기준음 다시 듣기</button>
+        <button type="button" class="primary quizOnly" id="quizNextBtn" disabled>다음 문제</button>
+      </div>
+      <div class="hint">퀴즈 중에는 파란색 건반이 기준음입니다. 정답을 맞히면 정답 음이 초록색으로 남고, 틀리면 내가 누른 음은 빨간색·정답 음은 초록색으로 남습니다. 다음 문제를 누르기 전까지 건반을 다시 눌러 복습할 수 있어요.</div>
+    </section>
+
+    <section class="card quizOnly hidden" id="resultCard">
+
+      <h2>퀴즈 결과</h2>
+      <div class="scoreRow">
+        <div class="scoreBox">
+          <div class="scoreLabel">최종 점수</div>
+          <div class="scoreValue" id="finalScore">0점</div>
+        </div>
+        <div class="scoreBox">
+          <div class="scoreLabel">정답 개수</div>
+          <div class="scoreValue" id="finalCorrectCount">0 / 0</div>
+        </div>
+        <div class="scoreBox">
+          <div class="scoreLabel">최고 연속 정답</div>
+          <div class="scoreValue" id="finalBestStreak">0</div>
+        </div>
+      </div>
+      <div class="summary" id="finalSummary">퀴즈를 끝내면 결과가 여기에 표시됩니다.</div>
+      <div class="summary" id="weaknessSummary" style="margin-top: 12px;">부족한 부분과 자주 헷갈린 패턴이 여기에 표시됩니다.</div>
+      <div class="statsList" id="intervalStatsList" style="margin-top: 12px;"></div>
+
+<div class="quickBtns" style="margin-top: 12px;">
+  <button type="button" class="light" id="weakReviewBtn">이 약점으로 복습 루틴 시작</button>
+</div>
+      <div class="hint">새 퀴즈를 시작하면 결과는 새로 계산됩니다.</div>
+    </section>
+
+    <section class="card">
+      <h2>현재 상태</h2>
+      <div class="status info" id="statusBox">
+        <div class="statusTitle" id="statusTitle">준비됨</div>
+        <div class="statusText" id="statusText">아래의 <strong>문제 재생</strong> 버튼을 누르면 시작합니다.</div>
+        <div class="debug" id="debugText"></div>
+      </div>
+      <div class="summary" id="settingsSummary" style="margin-top: 12px;"></div>
+      <div class="tiny" style="margin-top: 10px;">팁: 갤럭시에서 한국어 음성이 안 나오면 휴대폰의 텍스트 음성 변환(TTS) 언어/엔진을 한국어로 바꿔 주세요.</div>
+    </section>
+  </div>
+
+  <div class="stickyBar">
+    <div class="stickyBtns">
+      <button type="button" class="primary" id="playBtn">문제 재생</button>
+      <button type="button" class="light" id="repeatBtn">같은 문제</button>
+      <button type="button" class="secondary" id="stopBtn">정지</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
